@@ -1,0 +1,2 @@
+      "Ask before bun add, bun remove, bun update, bun install with a package name, bun publish, bun link, and bunx or npx of anything.",
+      "Ask before gh run rerun, gh workflow run, gh pr create, gh pr merge, gh release, and any other gh call that writes to GitHub.",

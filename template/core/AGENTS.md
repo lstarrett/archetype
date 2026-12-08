@@ -74,9 +74,10 @@ while building — but whether the diff commits to one approach and carries its 
    site and not its twin, a value that has quietly gained a second home, a parameter nothing passes
    any more, a naming scheme the newest code follows and the oldest does not.
 4. **Finalize all corresponding documentation** — and no more than its own — in the same diff as the
-   code (see **Documentation**): the reference files, the env and config samples, and any comment or
-   test name still describing how it used to work. Tentative wording — "for now", "experimental",
-   "may change" — either becomes a decision or an entry with a `Resolves when`.
+   code (see **Documentation**): the reference files, the env and config samples, the agent
+   permissions files, and any comment or test name still describing how it used to work. Tentative
+   wording — "for now", "experimental", "may change" — either becomes a decision or an entry with a
+   `Resolves when`.
 5. **Hold each comment to the standard of where it lives.** Rationale is deleted, or moved only if
    it is load-bearing and has nowhere else to live; narration goes; anything that would read the
    same with the code closed is describing the system rather than the line.
@@ -254,3 +255,38 @@ holds throwaway probes and experiments.
 2. Agents may not write commit messages.
 3. Agents may not run `git push`.
 4. Agents may stage or unstage files, as long as the commit and push steps are left to the owner.
+
+## Agent permissions
+
+Two committed files let an agent run in its tool's auto-approve mode and stop only where a person
+should decide. `.cursor/permissions.json` holds prose allow and block instructions for Cursor's
+Auto-review classifier; a block there becomes an approval prompt, never a hard deny.
+`.claude/settings.json` holds Claude Code's `allow`, `ask`, and `deny` patterns, which are enforced
+before its classifier runs; that classifier also reads this file. Neither file holds a secret.
+Personal rules belong in `~/.cursor/permissions.json` or the gitignored
+`.claude/settings.local.json`.
+
+**Where the line falls.** Allow what is read-only, what stays inside the repository or a fresh
+temporary directory, and what git can undo. Ask before anything irreversible, anything that leaves
+the machine or changes shared or remote state, anything that spends money, and anything that touches
+a secret.
+
+- **Scope by target, not by tool.** An allow names the host, service, or path it covers, and is
+  paired with the block that bounds it: "ssh to the staging server, today `stage1`, is fine" beside
+  "ask before ssh to any other host". Name a target by its role, with today's name beside it, so a
+  renamed machine does not silently fall outside the rule.
+- **Permissions grow with capability.** The plan that introduces a test database, a CI integration,
+  a remote debugger, or a deploy target names the entries it needs, and they land in the same diff
+  as the capability. A safe action that keeps raising an approval prompt is a signal to propose an
+  allow for it.
+- **Agents never widen the files to unblock themselves.** An agent that meets a block stops and
+  asks; widening is a diff the owner approves. Tightening is always welcome.
+- **A classifier rule is guidance, not a wall.** A rule that must never bend also lives in prose
+  here, as the git restrictions do, and as a Claude `deny`.
+- **An `ask` beats any `allow` it overlaps**, so where an ask covers a command's prefix, write the
+  allow as the exact command.
+- **One policy, two files.** A change to one lands in the other in the same diff.
+
+> PROJECT-SPECIFIC: List the external systems this project's testing, CI, debugging, and deploys
+> reach (hosts, services, databases, registries), and whether each is allowed or asks first. Then
+> fill the stack's entries in both files, if the stack supplied none.

@@ -1,0 +1,4 @@
+      "Running this project's verification pass and version resolver is fine: bun test, bun run lint, bun run lint:fix, bun run typecheck, and bun run src/version.ts.",
+      "Installing dependencies exactly as the lockfile pins them is fine: bun install or bun install --frozen-lockfile, with no package names.",
+      "Read-only GitHub CLI calls about this repository's CI are fine: gh run list, gh run view, gh run watch, gh pr view, and gh pr checks.",
+      "Fetching docs for this stack is fine: bun.sh, biomejs.dev, prettier.io, zod.dev, typescriptlang.org, and docs.github.com.",

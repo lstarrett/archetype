@@ -129,28 +129,30 @@ rewrite() {
   rm -f "$tmp"
 }
 
-# Each marked section takes the stack's fragment of the same name, or keeps its placeholder when
-# there is none. Either way the markers and the blank line after each are dropped, so the section
-# sits between single blank lines like the paragraphs around it. Blank lines are held until the
-# next text line, so a passage at the end of a file leaves no trailing blank.
+# Each marked section takes the stack's fragment of its name and the host's extension ($1), or keeps
+# its placeholder. Markers are dropped; in markdown so is the blank after each, and blanks are held
+# to the next text line, so a passage sits between single blanks and never trails the file.
 splice() {
-  FRAGMENTS="$fragments" awk '
+  FRAGMENTS="$fragments" EXT="$1" awk '
     function emit(text) {
       if (text == "") { blanks++; return }
       for (; blanks > 0; blanks--) print ""
       print text
     }
-    /^<!-- archetype:begin [a-z-]+ -->$/ {
-      inside = 1; replaced = 0; skipblank = 1
+    BEGIN { markdown = ENVIRON["EXT"] == ".md" }
+    /^<!-- archetype:begin [a-z-]+ -->$/ || /^[[:space:]]*\/\/ archetype:begin [a-z-]+$/ {
+      inside = 1; replaced = 0; skipblank = markdown
       if (ENVIRON["FRAGMENTS"] != "") {
-        path = ENVIRON["FRAGMENTS"] "/" $3 ".md"
+        path = ENVIRON["FRAGMENTS"] "/" $3 ENVIRON["EXT"]
         while ((getline line < path) > 0) { emit(line); replaced = 1 }
         close(path)
-        if (replaced) emit("")
+        if (replaced && markdown) emit("")
       }
       next
     }
-    /^<!-- archetype:end [a-z-]+ -->$/ { inside = 0; replaced = 0; skipblank = 1; next }
+    /^<!-- archetype:end [a-z-]+ -->$/ || /^[[:space:]]*\/\/ archetype:end [a-z-]+$/ {
+      inside = 0; replaced = 0; skipblank = markdown; next
+    }
     skipblank && $0 == "" { skipblank = 0; next }
     { skipblank = 0 }
     inside && replaced { next }
@@ -178,7 +180,8 @@ substitute() {
 
 while IFS= read -r file; do
   case "$file" in
-    *.md) rewrite "$target/$file" splice ;;
+    *.md) rewrite "$target/$file" splice .md ;;
+    *.json) rewrite "$target/$file" splice .json ;;
   esac
 done <<<"$all_files"
 
@@ -195,7 +198,9 @@ Next steps:
   1. cd $target
   2. Fill in every section still marked PROJECT-SPECIFIC:
        grep -rn PROJECT-SPECIFIC --exclude-dir=node_modules .
-  3. Initialize git if the directory is not already a repository.
-  4. Install the stack's dependencies, if any, and run the verification pass in AGENTS.md.
-  5. Make the first commit.
+  3. Tailor .cursor/permissions.json and .claude/settings.json to what the project reaches,
+     following the Agent permissions section of AGENTS.md.
+  4. Initialize git if the directory is not already a repository.
+  5. Install the stack's dependencies, if any, and run the verification pass in AGENTS.md.
+  6. Make the first commit.
 EOF

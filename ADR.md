@@ -75,3 +75,23 @@ and — for anything temporary — `Resolves when`.
   is required, not convenient: a template's references resolve against the template's documents,
   which a scaffolded project has and the root does not. Were the archetype's own tooling to leave
   Bun, the guard it imports would move with it.
+
+## ADR-005: Agent permissions ship in core for Cursor and Claude Code
+
+- **Status:** Accepted
+- **Context:** An agent in auto-approve mode needs project rules for what it may run unasked. Cursor
+  reads prose `autoRun` instructions from `.cursor/permissions.json` and turns a block into an
+  approval prompt. Claude Code enforces `ask` and `deny` patterns from `.claude/settings.json`,
+  which is strict JSON, and its classifier ignores a project `autoMode` block but reads `AGENTS.md`.
+- **Decision:** Core ships both files with the rules that hold in any project, and each stack fills
+  four markers with its own commands. JSON files take `//` fences, and the Claude file's passages
+  are empty in core. Neither file sets a terminal or MCP allowlist. `AGENTS.md` carries the policy
+  and how it grows; git and the agent tools count as cross-stack, not as a language's tools.
+- **Alternatives:** Agent tools as a second axis beside stacks, chosen by a flag; each stack
+  shipping both files whole; allowlists; one tool only; no file, leaving each project to write its
+  own after the fact.
+- **Why:** The rules — ask before a commit, a secret, a remote write — do not vary by language or by
+  agent, so a second axis would duplicate them per tool and a whole file per stack would duplicate
+  them per language. A Cursor allowlist key replaces the user's in-app list, and a command prefix
+  cannot say "only this host". A project that starts without the files writes them under pressure,
+  the first time an agent is blocked mid-task — the moment the rules are least likely to be weighed.

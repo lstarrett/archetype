@@ -15,10 +15,11 @@ the archetype is held to the rules it hands out.
 
 ```
 template/
-  core/                    language-agnostic: the five documents and a .gitignore
+  core/                    language-agnostic: the five documents, a .gitignore, and the agent
+                           permissions files
   stacks/<name>/
     files/                 overlaid onto the project: configs, source, tests, CI
-    fragments/<marker>.md  fills the core passage of the same name
+    fragments/<marker>.*   fills the core passage of the same name (.md or .json)
     gitignore              appended to the core .gitignore
 ```
 
@@ -36,17 +37,25 @@ The setup script replaces two placeholders, wherever they appear in a copied fil
 | `{{PROJECT_SLUG}}` | the name lowercased, each run of anything but `a-z0-9` a `-`, ends trimmed |
 
 A marked passage in a core document is fenced by `<!-- archetype:begin NAME -->` and
-`<!-- archetype:end NAME -->` lines, each with a blank line on both sides. Seven names exist:
+`<!-- archetype:end NAME -->` lines, each with a blank line on both sides. In a JSON file the fences
+are indented `// archetype:begin NAME` and `// archetype:end NAME` lines with no blank-line rule,
+and the fragment is raw lines, each ending in a comma, at the start of an array or before a key, so
+no trailing comma results. `.claude/settings.json` is strict JSON, so its passages are empty in core
+and a core-only project's note for them lives in `AGENTS.md`. Eleven names exist:
 
-| Marker             | Document        | The stack supplies                                         |
-| ------------------ | --------------- | ---------------------------------------------------------- |
-| `validation`       | AGENTS.md       | the library that validates at boundaries                   |
-| `verification`     | AGENTS.md       | the commands of the verification pass                      |
-| `formatters`       | AGENTS.md       | the tools holding code, markdown, and comments to 100 cols |
-| `quick-start`      | README.md       | prerequisites and the first commands                       |
-| `scripts`          | README.md       | the table of contributor commands                          |
-| `version-resolver` | ARCHITECTURE.md | where the resolver lives and how a build calls it          |
-| `testing`          | ARCHITECTURE.md | the runner, the docs guard's home, the determinism idiom   |
+| Marker             | Document                 | The stack supplies                                         |
+| ------------------ | ------------------------ | ---------------------------------------------------------- |
+| `validation`       | AGENTS.md                | the library that validates at boundaries                   |
+| `verification`     | AGENTS.md                | the commands of the verification pass                      |
+| `formatters`       | AGENTS.md                | the tools holding code, markdown, and comments to 100 cols |
+| `quick-start`      | README.md                | prerequisites and the first commands                       |
+| `scripts`          | README.md                | the table of contributor commands                          |
+| `version-resolver` | ARCHITECTURE.md          | where the resolver lives and how a build calls it          |
+| `testing`          | ARCHITECTURE.md          | the runner, the docs guard's home, the determinism idiom   |
+| `cursor-allow`     | .cursor/permissions.json | Auto-review allow instructions for the stack's commands    |
+| `cursor-block`     | .cursor/permissions.json | Auto-review block instructions for the stack's commands    |
+| `claude-allow`     | .claude/settings.json    | the whole `allow` key, for the stack's commands            |
+| `claude-ask`       | .claude/settings.json    | `ask` patterns for the stack's commands                    |
 
 The word that names the fence appears nowhere else in `template/core`, which is what lets the tests
 assert none survives into a scaffolded project.
@@ -60,9 +69,9 @@ assert none survives into a scaffolded project.
 2. Lists every file core and the stack's `files/` would produce, and refuses — naming each one — if
    any already exists in the target. A target holding only `.git` and a `LICENSE` is fine.
 3. Copies core, then overlays the stack's `files/`. `.DS_Store` never travels.
-4. Splices each markdown file: a marked passage takes the fragment of its name, or keeps its note
-   when the stack has none; the fence lines and the blank after each are dropped, so the passage
-   sits between single blank lines like its neighbors.
+4. Splices each markdown and JSON file: a marked passage takes the fragment of its name, or keeps
+   its note when the stack has none; the fence lines are dropped, and in markdown the blank after
+   each too, so the passage sits between single blank lines like its neighbors.
 5. Appends the stack's `gitignore` to `.gitignore`.
 6. Substitutes the placeholders by literal index, never by regex, so a name holding `&` or `/` lands
    verbatim.
@@ -102,7 +111,8 @@ inside a scaffolded project, never against the archetype's root.
 `tests/new-project.test.ts` scaffolds core alone and then every directory in `template/stacks/` into
 a temporary directory, and asserts that no placeholder or fence survives, that the name heads the
 README, that `PROJECT-SPECIFIC` notes remain only where the stack supplied no fragment, that the
-spliced documents pass Prettier as they stand, and that the stack's files arrived. A new stack is
+spliced documents pass Prettier as they stand, that the agent permissions files parse — the Claude
+file as strict JSON — and pass biome's formatter, and that the stack's files arrived. A new stack is
 covered the moment its directory exists. It also asserts that a second run into the same target
 refuses, and how a slug is derived. For a stack whose tests need no install, such as
 `bun-typescript`, it runs the scaffolded project's own suite.

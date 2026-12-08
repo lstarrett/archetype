@@ -6,8 +6,18 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!template/stacks/*/files/biome.json"]
+    "includes": [
+      "**",
+      "!!template/stacks/*/files/biome.json",
+      "!template/stacks/*/fragments/*.json"
+    ]
   },
+  "overrides": [
+    {
+      "includes": ["**/.cursor/permissions.json", "template/core/.claude/settings.json"],
+      "json": { "parser": { "allowComments": true } }
+    }
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

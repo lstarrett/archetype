@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -14,7 +14,8 @@ const SELF_TESTING = ["bun-typescript"];
 
 const NAME = "Test Project";
 const NOTE = "PROJECT-SPECIFIC";
-const BEGIN = /^<!-- archetype:begin ([a-z-]+) -->$/gm;
+const PASSAGE =
+  /^(?:<!-- archetype:begin ([a-z-]+) -->|[ \t]*\/\/ archetype:begin ([a-z-]+))$([\s\S]*?)archetype:end /gm;
 
 const stacks = readdirSync(STACKS)
   .filter((name) => existsSync(join(STACKS, name, "files")))
@@ -43,14 +44,24 @@ function occurrences(text: string, needle: string): number {
   return text.split(needle).length - 1;
 }
 
-const coreMarkdown = filesUnder(CORE).filter((file) => file.endsWith(".md"));
-const coreNotes = coreMarkdown.reduce(
+const coreSpliced = filesUnder(CORE).filter((file) => /\.(md|json)$/.test(file));
+const coreNotes = filesUnder(CORE).reduce(
   (sum, file) => sum + occurrences(readFileSync(join(CORE, file), "utf8"), NOTE),
   0,
 );
-const markers = coreMarkdown.flatMap((file) =>
-  [...readFileSync(join(CORE, file), "utf8").matchAll(BEGIN)].map((match) => match[1] ?? ""),
+const markers = coreSpliced.flatMap((file) =>
+  [...readFileSync(join(CORE, file), "utf8").matchAll(PASSAGE)].map((match) => {
+    const name = match[1] ?? match[2] ?? "";
+    return { name, fragment: name + extname(file), noted: (match[3] ?? "").includes(NOTE) };
+  }),
 );
+
+interface CursorPermissions {
+  autoRun: { allow_instructions: string[]; block_instructions: string[] };
+}
+interface ClaudeSettings {
+  permissions: { allow?: string[]; ask: string[]; deny: string[] };
+}
 
 const cases: [string, string | undefined][] = [
   ["core only", undefined],
@@ -62,7 +73,7 @@ describe.each(cases)("scaffolding %s", (_, stack) => {
   const files = run.exitCode === 0 ? filesUnder(run.target) : [];
   const read = (file: string) => readFileSync(join(run.target, file), "utf8");
   const filled = stack
-    ? markers.filter((marker) => existsSync(join(STACKS, stack, "fragments", `${marker}.md`)))
+    ? markers.filter((marker) => existsSync(join(STACKS, stack, "fragments", marker.fragment)))
     : [];
 
   test("succeeds", () => {
@@ -81,11 +92,31 @@ describe.each(cases)("scaffolding %s", (_, stack) => {
 
   test("keeps a PROJECT-SPECIFIC note only where the stack supplied no fragment", () => {
     const notes = files.reduce((sum, file) => sum + occurrences(read(file), NOTE), 0);
-    expect(notes).toBe(coreNotes - filled.length);
+    expect(notes).toBe(coreNotes - filled.filter((marker) => marker.noted).length);
     for (const marker of filled) {
-      const fragment = readFileSync(join(STACKS, stack ?? "", "fragments", `${marker}.md`), "utf8");
-      expect(coreMarkdown.some((file) => read(file).includes(fragment.trimEnd()))).toBe(true);
+      const fragment = readFileSync(
+        join(STACKS, stack ?? "", "fragments", marker.fragment),
+        "utf8",
+      );
+      expect(coreSpliced.some((file) => read(file).includes(fragment.trimEnd()))).toBe(true);
     }
+  });
+
+  test("its agent permissions files parse, the Claude one as strict JSON, and are formatted", () => {
+    const cursor = Bun.JSONC.parse(read(".cursor/permissions.json")) as CursorPermissions;
+    expect(cursor.autoRun.allow_instructions.length).toBeGreaterThan(0);
+    expect(cursor.autoRun.block_instructions.length).toBeGreaterThan(0);
+    const claude = JSON.parse(read(".claude/settings.json")) as ClaudeSettings;
+    expect(claude.permissions.ask.length).toBeGreaterThan(0);
+    expect(claude.permissions.deny.length).toBeGreaterThan(0);
+    expect("allow" in claude.permissions).toBe(filled.some(({ name }) => name === "claude-allow"));
+
+    const biome = join(ROOT, "node_modules", ".bin", "biome");
+    const check = Bun.spawnSync(
+      [biome, "format", "--config-path", ROOT, ".cursor/permissions.json", ".claude/settings.json"],
+      { cwd: run.target, stdout: "pipe", stderr: "pipe" },
+    );
+    expect(check.exitCode).toBe(0);
   });
 
   test("its documents are already formatted", () => {

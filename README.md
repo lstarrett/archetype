@@ -35,7 +35,8 @@ What it does, so a person or an agent can do the same by hand:
 3. In each markdown file, replaces every passage between `<!-- archetype:begin NAME -->` and
    `<!-- archetype:end NAME -->` with `template/stacks/<stack>/fragments/NAME.md`. Where a stack has
    no fragment, it keeps the passage's `PROJECT-SPECIFIC` note. Either way it deletes the two marker
-   lines and the blank line after each.
+   lines and the blank line after each. JSON files do the same between `// archetype:begin NAME` and
+   `// archetype:end NAME` lines, from `NAME.json`, with no blank lines to delete.
 4. Appends the stack's `gitignore` to `.gitignore`.
 5. Replaces `{{PROJECT_NAME}}` with the project's name, and `{{PROJECT_SLUG}}` with the name
    lowercased, every run of characters other than `a-z` and `0-9` turned into one `-`, and leading
@@ -54,9 +55,12 @@ Then, in the new project:
 1. Resolve every `PROJECT-SPECIFIC` note — `grep -rn PROJECT-SPECIFIC --exclude-dir=node_modules .`
    lists them. Each says what the section should hold; replace the note with it.
 2. Write the README's opening paragraph: what the system is, and who it is for.
-3. Install the stack's dependencies (`bun install` for `bun-typescript`) and run the verification
+3. Tailor `.cursor/permissions.json` and `.claude/settings.json` to what the project reaches — test
+   services, CI, debugging and deploy targets — following the new project's
+   `AGENTS.md#agent-permissions`.
+4. Install the stack's dependencies (`bun install` for `bun-typescript`) and run the verification
    pass in `AGENTS.md`.
-4. Make the first commit yourself.
+5. Make the first commit yourself.
 
 ## Stacks available
 
@@ -71,8 +75,9 @@ A stack is a directory, `template/stacks/<name>/`, with:
 - `files/` — everything copied into the project: package manifest, formatter and compiler configs,
   the version resolver, the tests, and CI. `{{PROJECT_NAME}}` and `{{PROJECT_SLUG}}` work in any of
   them.
-- `fragments/<marker>.md` — one per marker, each a few lines of markdown that replaces that passage
-  of the core documents. The seven markers, and what each passage needs, are tabled in
+- `fragments/<marker>.md` or `.json`, matching the file the passage is in — one per marker, each a
+  few lines that replace that passage of the core files. The markers, and what each passage needs,
+  are tabled in
   [ARCHITECTURE.md#placeholders-and-markers](ARCHITECTURE.md#placeholders-and-markers).
 - `gitignore` — the language's ignores, appended to the core `.gitignore`. Start it with a blank
   line.

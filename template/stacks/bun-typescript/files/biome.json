@@ -5,6 +5,12 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
+  "overrides": [
+    {
+      "includes": [".cursor/permissions.json"],
+      "json": { "parser": { "allowComments": true } }
+    }
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

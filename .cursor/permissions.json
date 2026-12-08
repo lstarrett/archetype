@@ -1,0 +1,31 @@
+{
+  "autoRun": {
+    "allow_instructions": [
+      "Running this project's verification pass is fine: bun test, bun run lint, bun run lint:fix, and bun run typecheck.",
+      "Running scripts/new-project.sh into a fresh directory under the system temp directory is fine, and so are bun install, the verification pass, and bun run src/version.ts inside that scaffolded project.",
+      "Installing dependencies exactly as the lockfile pins them is fine: bun install or bun install --frozen-lockfile, with no package names.",
+      "Read-only GitHub CLI calls about this repository's CI are fine: gh run list, gh run view, gh run watch, gh pr view, and gh pr checks.",
+      "Fetching docs for this stack is fine: bun.sh, biomejs.dev, prettier.io, zod.dev, typescriptlang.org, cursor.com, docs.grok.com, code.claude.com, and docs.github.com.",
+      "Read-only inspection is fine: listing, reading, and searching files in this repository, printing tool versions, and read-only git (status, diff, log, show, blame, and branch, tag, and remote listing).",
+      "Staging and unstaging files with git add and git restore --staged is fine.",
+      "Running this project's own format, lint, typecheck, test, and build scripts is fine when they write only inside this repository or a fresh directory under the system temp directory.",
+      "Creating, editing, and deleting files under scratch/ or in a fresh directory under the system temp directory is fine.",
+      "Starting a development server or test process bound to localhost, and stopping a process this session started, is fine.",
+      "Fetching and searching public documentation, reference, and package registry pages is fine, as read-only requests that send no project content."
+    ],
+    "block_instructions": [
+      "Ask before running scripts/new-project.sh into any target other than a fresh directory under the system temp directory.",
+      "Ask before bun add, bun remove, bun update, bun install with a package name, bun publish, bun link, and bunx or npx of anything.",
+      "Ask before gh run rerun, gh workflow run, gh pr create, gh pr merge, gh release, and any other gh call that writes to GitHub.",
+      "Ask before git commit or git push, and before any command that rewrites history or discards uncommitted work: rebase, reset --hard, clean, checkout or restore of modified files, stash drop, branch -D, deleting a tag, and force pushes.",
+      "Ask before reading, printing, copying, or sending secrets: .env and .env.* files other than .env.example, private keys, tokens, credential stores, the system keychain, and anything under ~/.ssh, ~/.aws, or ~/.gnupg.",
+      "Ask before adding, removing, or upgrading a dependency, and before running a package that is not already in this project's lockfile.",
+      "Ask before installing or changing software or settings outside this repository: global or system package installs, shell profiles, system settings, sudo, and chmod or chown outside this repository.",
+      "Ask before deleting or overwriting files outside this repository, scratch/, and a fresh directory under the system temp directory.",
+      "Ask before ssh, scp, or rsync to any host, and before any request that changes state on a remote service: deploys, releases, publishing, cloud and database CLIs, issue and pull request writes, webhooks, and uploads.",
+      "Ask before piping a downloaded script into a shell, and before running a binary downloaded during this session.",
+      "Ask before stopping a process this session did not start, and before binding a server to anything but localhost.",
+      "Ask before changing .cursor/permissions.json or .claude/settings.json. Widening them is a change the owner approves, never a way to unblock the current task."
+    ]
+  }
+}
